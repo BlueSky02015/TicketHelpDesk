@@ -36,6 +36,7 @@ helpdesk/
 ## Langkah Instalasi
 
 1. **Clone / salin folder proyek** ke direktori server kamu, misalnya:
+
    ```
    htdocs/helpdesk        (XAMPP)
    ```
@@ -46,9 +47,10 @@ helpdesk/
      ```bash
      mysql -u root -p < database.sql
      ```
-   Script ini akan membuat database beserta tabel `tickets` dan beberapa data contoh.
+     Script ini akan membuat database beserta tabel `tickets` dan beberapa data contoh.
 
 3. **Atur koneksi database** di `config/Database.php` jika kredensial MySQL kamu berbeda:
+
    ```php
    private string $host = 'localhost';
    private string $dbName = 'gfc';

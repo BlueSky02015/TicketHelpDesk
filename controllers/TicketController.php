@@ -2,7 +2,6 @@
 require_once __DIR__ . '/../models/Ticket.php';
 
 /**
- * TicketController
  * Menjembatani request (GET/POST) dengan model Ticket, termasuk validasi.
  */
 class TicketController
@@ -10,22 +9,41 @@ class TicketController
     private Ticket $ticketModel;
     public const PER_PAGE = 5;
 
+    // Define allowed sort columns for security
+    private const ALLOWED_SORT_COLUMNS = ['id', 'subject', 'category', 'status', 'created_at'];
+    private const ALLOWED_SORT_DIRECTIONS = ['ASC', 'DESC'];
+
     public function __construct()
     {
         $this->ticketModel = new Ticket();
     }
 
-    /**
-     * Data untuk halaman index (list, search, filter, pagination).
+    /*
+     * Data untuk halaman index (list, search, filter).
      */
-    public function index(): array
+      public function index(): array
     {
         $search = trim($_GET['search'] ?? '');
         $statusFilter = trim($_GET['status'] ?? '');
         $page = max(1, (int)($_GET['page'] ?? 1));
         $offset = ($page - 1) * self::PER_PAGE;
+        
+        // Get sort parameters with validation
+        $sortColumn = isset($_GET['sort']) && in_array($_GET['sort'], self::ALLOWED_SORT_COLUMNS) 
+            ? $_GET['sort'] 
+            : 'created_at';
+        $sortDirection = isset($_GET['direction']) && in_array(strtoupper($_GET['direction']), self::ALLOWED_SORT_DIRECTIONS)
+            ? strtoupper($_GET['direction'])
+            : 'DESC';
 
-        $tickets = $this->ticketModel->getAll($search, $statusFilter, self::PER_PAGE, $offset);
+        $tickets = $this->ticketModel->getAll(
+            $search, 
+            $statusFilter, 
+            self::PER_PAGE, 
+            $offset,
+            $sortColumn,
+            $sortDirection
+        );
         $total = $this->ticketModel->countAll($search, $statusFilter);
         $totalPages = (int)ceil($total / self::PER_PAGE);
 
@@ -36,6 +54,8 @@ class TicketController
             'currentPage' => $page,
             'search' => $search,
             'statusFilter' => $statusFilter,
+            'sortColumn' => $sortColumn,
+            'sortDirection' => $sortDirection,
         ];
     }
 
@@ -44,9 +64,6 @@ class TicketController
         return $this->ticketModel->getById($id);
     }
 
-    /**
-     * @return array{success: bool, errors: array}
-     */
     public function store(array $data): array
     {
         $errors = $this->validate($data);
@@ -61,9 +78,7 @@ class TicketController
         return ['success' => $this->ticketModel->create(), 'errors' => []];
     }
 
-    /**
-     * @return array{success: bool, errors: array}
-     */
+  
     public function updateTicket(array $data): array
     {
         $errors = $this->validate($data);

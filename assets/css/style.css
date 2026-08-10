@@ -419,3 +419,34 @@ textarea.form-control {
     flex-direction: column;
   }
 }
+
+.sort-link {
+    text-decoration: none;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.sort-link:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.sort-icon {
+    font-size: 14px;
+    opacity: 0.6;
+    display: inline-block;
+    min-width: 16px;
+}
+
+/* Active sort state */
+th a.sort-link {
+    font-weight: 600;
+}
+
+.sort-link .sort-icon {
+    opacity: 0.8;
+}

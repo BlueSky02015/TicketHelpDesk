@@ -8,21 +8,43 @@ $pageTitle = 'Ticket List';
 
 function statusBadgeClass(string $status): string
 {
-    return match ($status) {
-        'Open' => 'badge-open',
-        'In Progress' => 'badge-progress',
-        'Closed' => 'badge-closed',
-        default => '',
-    };
+  return match ($status) {
+    'Open' => 'badge-open',
+    'In Progress' => 'badge-progress',
+    'Closed' => 'badge-closed',
+    default => '',
+  };
 }
 
 function buildQuery(array $overrides = []): string
 {
-    $params = array_merge($_GET, $overrides);
-    $params = array_filter($params, fn($v) => $v !== '' && $v !== null);
-    return http_build_query($params);
+  $params = array_merge($_GET, $overrides);
+  $params = array_filter($params, fn($v) => $v !== '' && $v !== null);
+  return http_build_query($params);
 }
 
+function sortUrl(string $column, string $currentSort, string $currentDirection): string
+{
+  if ($currentSort === $column) {
+    $newDirection = $currentDirection === 'ASC' ? 'DESC' : 'ASC';
+  } else {
+    $newDirection = 'ASC';
+  }
+
+  return '?' . buildQuery([
+    'sort' => $column,
+    'direction' => $newDirection,
+    'page' => 1
+  ]);
+}
+
+function sortIcon(string $column, string $currentSort, string $currentDirection): string
+{
+  if ($currentSort !== $column) {
+    return '↕';
+  }
+  return $currentDirection === 'ASC' ? '↑' : '↓';
+}
 require __DIR__ . '/partials/header.php';
 ?>
 
@@ -53,7 +75,7 @@ require __DIR__ . '/partials/header.php';
         class="input"
         placeholder="Cari berdasarkan subject..."
         value="<?= htmlspecialchars($data['search']) ?>"
-      >
+        >
       <select name="status" class="select">
         <option value="">Semua Status</option>
         <?php foreach (Ticket::STATUSES as $status): ?>
@@ -62,6 +84,8 @@ require __DIR__ . '/partials/header.php';
           </option>
         <?php endforeach; ?>
       </select>
+      <input type="hidden" name="sort" value="<?= htmlspecialchars($data['sortColumn']) ?>">
+      <input type="hidden" name="direction" value="<?= htmlspecialchars($data['sortDirection']) ?>">
       <button type="submit" class="btn btn-secondary">Terapkan</button>
       <?php if ($data['search'] !== '' || $data['statusFilter'] !== ''): ?>
         <a href="index.php" class="btn btn-secondary">Reset</a>
@@ -74,14 +98,34 @@ require __DIR__ . '/partials/header.php';
   </div>
 
   <div class="table-wrapper">
-    <table>
+     <table>
       <thead>
         <tr>
-          <th>Ticket ID</th>
-          <th>Subject</th>
-          <th>Category</th>
-          <th>Status</th>
-          <th>Created Date</th>
+          <th>
+            <a href="<?= sortUrl('id', $data['sortColumn'], $data['sortDirection']) ?>" class="sort-link">
+              Ticket ID <span class="sort-icon"><?= sortIcon('id', $data['sortColumn'], $data['sortDirection']) ?></span>
+            </a>
+          </th>
+          <th>
+            <a href="<?= sortUrl('subject', $data['sortColumn'], $data['sortDirection']) ?>" class="sort-link">
+              Subject <span class="sort-icon"><?= sortIcon('subject', $data['sortColumn'], $data['sortDirection']) ?></span>
+            </a>
+          </th>
+          <th>
+            <a href="<?= sortUrl('category', $data['sortColumn'], $data['sortDirection']) ?>" class="sort-link">
+              Category <span class="sort-icon"><?= sortIcon('category', $data['sortColumn'], $data['sortDirection']) ?></span>
+            </a>
+          </th>
+          <th>
+            <a href="<?= sortUrl('status', $data['sortColumn'], $data['sortDirection']) ?>" class="sort-link">
+              Status <span class="sort-icon"><?= sortIcon('status', $data['sortColumn'], $data['sortDirection']) ?></span>
+            </a>
+          </th>
+          <th>
+            <a href="<?= sortUrl('created_at', $data['sortColumn'], $data['sortDirection']) ?>" class="sort-link">
+              Created Date <span class="sort-icon"><?= sortIcon('created_at', $data['sortColumn'], $data['sortDirection']) ?></span>
+            </a>
+          </th>
           <th>Action</th>
         </tr>
       </thead>

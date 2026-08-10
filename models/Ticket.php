@@ -25,11 +25,23 @@ class Ticket
         $this->conn = Database::getInstance()->getConnection();
     }
 
-    /**
-     * Ambil semua ticket dengan filter pencarian, status, dan pagination.
-     */
-    public function getAll(string $search = '', string $statusFilter = '', int $limit = 5, int $offset = 0): array
-    {
+    public function getAll(
+        string $search = '',
+        string $statusFilter = '',
+        int $limit = 5,
+        int $offset = 0,
+        string $sortColumn = 'created_at',
+        string $sortDirection = 'DESC'
+    ): array {
+        // Validate sort column to prevent SQL injection
+        $allowedColumns = ['id', 'subject', 'category', 'status', 'created_at'];
+        if (!in_array($sortColumn, $allowedColumns)) {
+            $sortColumn = 'created_at';
+        }
+
+        // Validate sort direction
+        $sortDirection = strtoupper($sortDirection) === 'ASC' ? 'ASC' : 'DESC';
+
         $sql = "SELECT * FROM {$this->table} WHERE 1=1";
         $params = [];
 
@@ -42,7 +54,7 @@ class Ticket
             $params[':status'] = $statusFilter;
         }
 
-        $sql .= " ORDER BY created_at DESC LIMIT :limit OFFSET :offset";
+        $sql .= " ORDER BY {$sortColumn} {$sortDirection} LIMIT :limit OFFSET :offset";
 
         $stmt = $this->conn->prepare($sql);
         foreach ($params as $key => $val) {
@@ -55,9 +67,7 @@ class Ticket
         return $stmt->fetchAll();
     }
 
-    /**
-     * Hitung total ticket (mengikuti filter yang sama) untuk pagination & total count.
-     */
+
     public function countAll(string $search = '', string $statusFilter = ''): int
     {
         $sql = "SELECT COUNT(*) AS total FROM {$this->table} WHERE 1=1";
